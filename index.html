@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VendorCheck | Know Before You Pay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#00c864;--green-dark:#009e50;--green-light:#e6fff3;--green-mid:#00a855;
+  --ink:#0a0f0d;--ink-soft:#1a2420;--ink-muted:#4a5e58;
+  --surface:#f5faf7;--white:#ffffff;--border:#e4ede8;
+  --red:#ef4444;--red-bg:#fef2f2;--amber:#f59e0b;--amber-bg:#fffbeb;
+  --card-shadow:0 2px 12px rgba(0,0,0,0.07);
+  --radius:12px;--radius-lg:18px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:'Syne',sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Layout */
+.page{display:none}.page.active{display:block}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;padding:0 20px;gap:16px}
+.nav-logo{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:18px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.logo-icon{width:32px;height:32px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.nav-links{display:flex;gap:16px;margin-left:auto;align-items:center}
+.nav-link{background:none;border:none;cursor:pointer;font-size:13px;color:var(--ink-muted);font-family:'DM Sans',sans-serif;padding:6px 10px;border-radius:8px;transition:all .15s}
+.nav-link:hover{color:var(--ink);background:#f0f4f2}
+.nav-link.primary{background:var(--green);color:#fff;font-weight:600;padding:7px 16px}
+.nav-link.primary:hover{background:var(--green-dark)}
+main{padding-top:60px;min-height:100vh}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--radius);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;transition:all .15s;text-decoration:none}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
+.btn-secondary{background:#fff;border:1px solid var(--border);color:var(--ink)}.btn-secondary:hover{background:var(--surface)}
+.btn-danger{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}.btn-danger:hover{background:#fecaca}
+.btn-lg{padding:13px 28px;font-size:15px}
+.btn-sm{padding:6px 12px;font-size:12px}
+
+/* Cards */
+.card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--card-shadow)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+
+/* Forms */
+input,select,textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:14px;background:#fff;color:var(--ink);outline:none;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px}
+
+/* ====== HOME PAGE ====== */
+.hero{background:linear-gradient(135deg,#0a0f0d 0%,#1a2420 50%,#0a2018 100%);color:#fff;padding:80px 20px 60px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;background:rgba(0,200,100,0.08);border-radius:50%;pointer-events:none}
+.hero h1{font-size:clamp(32px,6vw,58px);font-weight:800;line-height:1.1;margin-bottom:16px}
+.hero h1 span{color:var(--green)}
+.hero p{font-size:16px;color:rgba(255,255,255,0.65);max-width:520px;margin:0 auto 36px;line-height:1.7}
+.hero-search{display:flex;gap:10px;max-width:540px;margin:0 auto;flex-wrap:wrap}
+.hero-search input{flex:1;min-width:200px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:var(--radius)}
+.hero-search input::placeholder{color:rgba(255,255,255,0.35)}
+.hero-search input:focus{border-color:var(--green);background:rgba(255,255,255,0.15)}
+.trust-bar{color:rgba(255,255,255,0.3);font-size:12px;margin-top:20px}
+
+/* Role toggle */
+.role-strip{background:#fff;border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:center;gap:8px;position:sticky;top:60px;z-index:90}
+.role-btn{padding:7px 20px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .15s;color:var(--ink-muted);background:transparent}
+.role-btn.active-buyer{background:var(--ink);color:#fff}
+.role-btn.active-vendor{background:var(--green);color:#fff}
+
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);background:#fff}
+.stat-item{padding:18px;text-align:center;border-right:1px solid var(--border)}
+.stat-item:last-child{border-right:none}
+.stat-num{font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:var(--ink)}
+.stat-label{font-size:11px;color:var(--ink-muted);margin-top:2px}
+
+.section{max-width:960px;margin:0 auto;padding:60px 20px}
+.section-title{font-size:26px;font-weight:700;text-align:center;margin-bottom:8px}
+.section-sub{color:var(--ink-muted);text-align:center;font-size:14px;margin-bottom:40px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.how-card{padding:24px;background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--card-shadow)}
+.step-num{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--green);background:var(--green-light);padding:3px 8px;border-radius:6px;display:inline-block;margin-bottom:12px}
+.how-icon{width:40px;height:40px;background:var(--green-light);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:18px}
+.signals-dark{background:#0a0f0d;color:#fff;padding:60px 20px}
+.signal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:960px;margin:0 auto}
+.signal-card{border-radius:var(--radius);padding:16px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04)}
+.signal-card.primary{border-color:rgba(0,200,100,0.4);background:rgba(0,200,100,0.08)}
+.signal-weight{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px}
+.signal-name{font-weight:600;font-size:14px;margin-bottom:4px}
+.signal-desc{font-size:12px;color:rgba(255,255,255,0.45);line-height:1.5}
+
+.example-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:960px;margin:40px auto 0}
+.score-ex{padding:20px;border-radius:var(--radius-lg);cursor:pointer;transition:transform .15s}
+.score-ex:hover{transform:translateY(-2px)}
+.score-ex.high{background:#ecfdf5;border:1px solid #a7f3d0}
+.score-ex.mid{background:#fffbeb;border:1px solid #fcd34d}
+.score-ex.low{background:#fef2f2;border:1px solid #fca5a5}
+.score-big{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;line-height:1}
+.score-ex.high .score-big{color:#059669}
+.score-ex.mid .score-big{color:#d97706}
+.score-ex.low .score-big{color:#dc2626}
+
+/* CTA */
+.cta-band{background:var(--green);padding:60px 20px;text-align:center;color:#fff}
+.cta-band h2{font-size:28px;font-weight:700;margin-bottom:12px}
+.cta-band p{color:rgba(255,255,255,0.75);margin-bottom:28px;font-size:15px}
+.cta-band .btn{background:#fff;color:var(--green-dark)}
+.cta-band .btn:hover{background:#f0fff8}
+
+/* Vendor landing */
+.vendor-hero{background:linear-gradient(135deg,#004d2a 0%,#007a42 60%,#009e50 100%);color:#fff;padding:80px 20px 60px;text-align:center}
+.vendor-hero h1{font-size:clamp(28px,5vw,52px);font-weight:800;line-height:1.15;margin-bottom:16px}
+.vendor-hero h1 span{color:#a3f0c8}
+.vendor-hero p{color:rgba(255,255,255,0.7);max-width:500px;margin:0 auto 32px;line-height:1.7;font-size:15px}
+
+/* ====== SEARCH PAGE ====== */
+.search-header{background:#fff;border-bottom:1px solid var(--border);padding:28px 20px}
+.search-row{display:flex;gap:10px;max-width:800px;margin:0 auto 16px}
+.search-row input{flex:1}
+.filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:800px;margin:0 auto}
+.filter-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink-muted);font-family:'DM Sans',sans-serif}
+.filter-chip:hover{border-color:#aaa}
+.filter-chip.active{background:var(--green-light);border-color:var(--green);color:var(--green-dark);font-weight:600}
+.search-results{max-width:800px;margin:32px auto;padding:0 20px}
+.result-count{font-size:13px;color:var(--ink-muted);margin-bottom:16px}
+.vendor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.vendor-card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--card-shadow);padding:18px;cursor:pointer;transition:all .2s}
+.vendor-card:hover{box-shadow:0 8px 24px rgba(0,0,0,0.1);transform:translateY(-2px)}
+.vc-top{display:flex;gap:14px;align-items:flex-start}
+.vc-avatar{width:56px;height:56px;border-radius:12px;background:#f0f4f2;overflow:hidden;position:relative;flex-shrink:0}
+.vc-avatar img{width:100%;height:100%;object-fit:cover}
+.squad-dot{position:absolute;bottom:-3px;right:-3px;width:18px;height:18px;background:var(--green);border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+.vc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:2px}
+.vc-handle{font-size:12px;color:var(--ink-muted)}
+.platform-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:6px}
+.platform-badge.instagram{background:#fce7f3;color:#9d174d}
+.platform-badge.whatsapp{background:#dcfce7;color:#166534}
+.platform-badge.facebook{background:#dbeafe;color:#1e40af}
+.platform-badge.jiji{background:#fff7ed;color:#9a3412}
+.vc-score-mini{display:flex;flex-direction:column;align-items:center;margin-left:auto;flex-shrink:0}
+.score-num{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;line-height:1}
+.vc-bio{font-size:13px;color:var(--ink-muted);line-height:1.5;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vc-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #f0f4f2;font-size:12px;color:var(--ink-muted)}
+.empty-state{text-align:center;padding:80px 20px}
+.empty-icon{font-size:48px;margin-bottom:16px}
+.quick-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.quick-chip{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:#fff;font-size:12px;cursor:pointer;color:var(--ink-muted);font-family:'DM Sans',sans-serif}
+.quick-chip:hover{border-color:var(--green);color:var(--green-dark)}
+
+/* ====== VENDOR DETAIL ====== */
+.detail-wrap{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-muted);cursor:pointer;margin-bottom:20px;background:none;border:none;font-family:'DM Sans',sans-serif}
+.back-btn:hover{color:var(--ink)}
+.detail-layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+@media(max-width:700px){.detail-layout{grid-template-columns:1fr}}
+.profile-card{padding:24px}
+.pc-top{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.pc-avatar{width:80px;height:80px;border-radius:16px;background:#f0f4f2;overflow:hidden;position:relative;flex-shrink:0}
+.pc-avatar img{width:100%;height:100%}
+.pc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:20px}
+.pc-handle{font-size:13px;color:var(--ink-muted);margin-top:2px}
+.pc-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.verify-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid}
+.verify-badge.ok{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.verify-badge.no{background:#f9fafb;color:#9ca3af;border-color:#e5e7eb}
+.pc-bio{font-size:14px;color:var(--ink-muted);line-height:1.6;margin-top:14px}
+.pc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-size:11px;background:#f0f4f2;color:var(--ink-muted);padding:4px 10px;border-radius:20px}
+.stats-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0;padding-top:16px;border-top:1px solid #f0f4f2}
+@media(max-width:500px){.stats-mini{grid-template-columns:repeat(2,1fr)}}
+.smi{background:#f7faf8;border-radius:10px;padding:12px;text-align:center}
+.smi-val{font-family:'Syne',sans-serif;font-weight:700;font-size:16px}
+.smi-lbl{font-size:10px;color:var(--ink-muted);margin-top:2px}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:0}
+.tab-btn{flex:1;padding:12px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--ink-muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:'DM Sans',sans-serif;transition:.15s}
+.tab-btn.active{color:var(--green-dark);border-bottom-color:var(--green)}
+.tab-panel{display:none;padding:20px}.tab-panel.active{display:block}
+
+/* Signals */
+.signal-row{background:#f7faf8;border-radius:10px;padding:14px;margin-bottom:10px}
+.sr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.sr-name-wrap{display:flex;align-items:center;gap:8px}
+.sr-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sr-dot.good{background:#10b981}.sr-dot.warn{background:var(--amber)}.sr-dot.bad{background:var(--red)}
+.sr-name{font-weight:600;font-size:13px}
+.sr-weight{font-size:10px;background:#e8f0eb;color:var(--ink-muted);padding:2px 7px;border-radius:10px;margin-left:4px;font-family:'JetBrains Mono',monospace}
+.sr-score{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700}
+.sr-desc{font-size:11px;color:var(--ink-muted);margin-left:16px;margin-bottom:8px}
+.sr-bar{height:5px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-left:16px}
+.sr-fill{height:100%;border-radius:10px;transition:width 1s ease}
+.sr-label{font-size:11px;color:var(--ink-muted);margin-top:5px;margin-left:16px}
+
+/* Reviews */
+.review-item{display:flex;gap:12px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid #f0f4f2}
+.review-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.rv-avatar{width:36px;height:36px;border-radius:50%;background:#e8f0eb;flex-shrink:0;overflow:hidden}
+.rv-avatar img{width:100%;height:100%}
+.rv-author{font-size:13px;font-weight:600}
+.rv-stars{display:flex;gap:1px;margin:2px 0}
+.star{font-size:12px}
+.rv-text{font-size:13px;color:var(--ink-muted);line-height:1.5;margin-top:4px}
+.rv-meta{font-size:11px;color:var(--ink-muted);margin-top:4px}
+.leave-review{border-top:1px solid var(--border);padding-top:16px;margin-top:16px}
+.star-picker{display:flex;gap:4px;margin-bottom:10px}
+.star-pick{font-size:22px;cursor:pointer;transition:.1s;filter:grayscale(1)}
+.star-pick.lit{filter:none}
+
+/* Sidebar */
+.score-card{padding:24px;text-align:center}
+.score-ring-wrap{position:relative;width:140px;height:140px;margin:0 auto 12px}
+.squad-pay-box{border-radius:var(--radius-lg);border:1px solid #a7f3d0;background:#ecfdf5;padding:18px;margin-top:16px}
+.squad-pay-box h4{font-size:14px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.squad-pay-box p{font-size:12px;color:var(--ink-muted);margin-bottom:12px;line-height:1.5}
+.pay-amount-input{margin-bottom:8px}
+.report-link{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-muted);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;margin-top:20px}
+.report-link:hover{color:var(--red)}
+
+/* ====== REGISTRATION ====== */
+.reg-wrap{max-width:600px;margin:0 auto;padding:40px 20px 60px}
+.reg-header{text-align:center;margin-bottom:32px}
+.reg-icon{width:52px;height:52px;background:var(--green);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px}
+.prog-steps{display:flex;align-items:center;margin-bottom:32px}
+.prog-step{display:flex;align-items:center;flex:1}
+.ps-circle{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink-muted);background:#fff;flex-shrink:0;font-family:'JetBrains Mono',monospace;transition:.2s}
+.ps-circle.active{border-color:var(--green);color:var(--green);background:var(--green-light)}
+.ps-circle.done{background:var(--green);border-color:var(--green);color:#fff}
+.ps-line{flex:1;height:2px;background:var(--border);margin:0 4px;transition:.2s}
+.ps-line.done{background:var(--green)}
+.ps-label{font-size:10px;text-align:center;color:var(--ink-muted);margin-top:4px;white-space:nowrap}
+.step-form{display:none}.step-form.active{display:block}
+.form-group{margin-bottom:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-hint{font-size:11px;color:var(--ink-muted);margin-top:5px;line-height:1.4}
+.squad-info-box{background:var(--green-light);border:1px solid #a7f3d0;border-radius:10px;padding:14px;margin-bottom:16px}
+.squad-info-box h5{font-size:13px;font-weight:600;margin-bottom:6px}
+.squad-info-box p{font-size:12px;color:#065f46;line-height:1.5}
+.check-list{list-style:none;margin-top:8px;space-y:4px}
+.check-list li{font-size:11px;padding:3px 0}
+.reg-nav{display:flex;gap:10px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+.success-card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);padding:40px;text-align:center;display:none}
+.success-card.active{display:block}
+.success-icon{width:64px;height:64px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px}
+
+/* Responsive */
+@media(max-width:640px){
+  .hero{padding:60px 16px 50px}
+  .nav-links .nav-link:not(.primary){display:none}
+  .stats-mini{grid-template-columns:repeat(2,1fr)}
+  .form-row{grid-template-columns:1fr}
+}
+
+/* Score colors */
+.score-high{color:#059669}.score-mid{color:#d97706}.score-low{color:#dc2626}
+.ring-track{stroke:#e5e7eb;fill:none}
+.ring-fill{fill:none;stroke-linecap:round;transform-origin:center;transform:rotate(-90deg);transition:stroke-dashoffset 1s ease,stroke .3s}
+
+/* Spinner */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Footer */
+footer{background:var(--ink);color:rgba(255,255,255,0.5);padding:48px 20px 24px}
+.footer-inner{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;margin-bottom:32px}
+.footer-logo{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:16px;color:#fff;margin-bottom:10px}
+.footer-desc{font-size:13px;line-height:1.6}
+.footer-col h4{font-size:13px;font-weight:600;color:#fff;margin-bottom:12px}
+.footer-col a{display:block;font-size:13px;color:rgba(255,255,255,0.5);text-decoration:none;margin-bottom:6px}
+.footer-col a:hover{color:#fff}
+.footer-bottom{border-top:1px solid rgba(255,255,255,0.1);padding-top:20px;display:flex;justify-content:space-between;font-size:12px;flex-wrap:wrap;gap:8px;max-width:960px;margin:0 auto}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a class="nav-logo" onclick="goPage('home')">
+    <div class="logo-icon">
+      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.955 11.955 0 003 10c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.249-8.25-3.286z"/></svg>
+    </div>
+    Vendor<span style="color:var(--green)">Check</span>
+  </a>
+  <div class="nav-links">
+    <button class="nav-link" onclick="goPage('search')">Search Vendors</button>
+    <button class="nav-link" onclick="goPage('register')">Register as Vendor</button>
+    <button class="nav-link primary" onclick="goPage('search')">Check a Vendor</button>
+  </div>
+</nav>
+
+<!-- ==================== HOME PAGE ==================== -->
+<div id="page-home" class="page active">
+  <!-- Role strip -->
+  <div class="role-strip" id="roleStrip">
+    <span style="font-size:12px;color:var(--ink-muted)">I am a:</span>
+    <button class="role-btn active-buyer" id="buyerBtn" onclick="setRole('buyer')">Buyer</button>
+    <button class="role-btn" id="vendorBtn" onclick="setRole('vendor')">Vendor</button>
+  </div>
+
+  <!-- Buyer view -->
+  <div id="buyer-view">
+    <div class="hero">
+      <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(0,200,100,0.15);border:1px solid rgba(0,200,100,0.3);border-radius:20px;padding:6px 16px;margin-bottom:24px;font-size:12px;color:#a3f0c8;font-weight:600">
+        ⚡ Real-time trust scores for Nigerian vendors
+      </div>
+      <h1>Know Before<br><span>You Pay.</span></h1>
+      <p>VendorCheck analyzes 6 trust signals — including Squad transaction history — to give every Instagram, WhatsApp, Facebook, and Jiji vendor a real-time score.</p>
+      <div class="hero-search">
+        <input type="text" id="heroSearch" placeholder="Search vendor name, handle, or phone..." onkeydown="if(event.key==='Enter')heroSearch()"/>
+        <button class="btn btn-primary" onclick="heroSearch()">🔍 Check Score</button>
+      </div>
+      <p class="trust-bar">Works with Instagram · WhatsApp · Facebook · Jiji · and more</p>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-num">24,000+</div><div class="stat-label">Buyers Protected</div></div>
+      <div class="stat-item"><div class="stat-num">8,400+</div><div class="stat-label">Vendors Checked</div></div>
+      <div class="stat-item"><div class="stat-num">₦2.1B+</div><div class="stat-label">Safe Payments</div></div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-sub">Three steps to safe online shopping</p>
+      <div class="grid3">
+        <div class="how-card"><div class="step-num">01</div><div class="how-icon">🔍</div><h3 style="font-size:16px;margin-bottom:8px">Search the Vendor</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">Enter the vendor's name, Instagram handle, WhatsApp number, or marketplace listing.</p></div>
+        <div class="how-card"><div class="step-num">02</div><div class="how-icon">🛡️</div><h3 style="font-size:16px;margin-bottom:8px">See the Trust Score</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">We analyze 6 signals in real time — Squad history, account age, reviews, images, and identity.</p></div>
+        <div class="how-card"><div class="step-num">03</div><div class="how-icon">💳</div><h3 style="font-size:16px;margin-bottom:8px">Pay Safely via Squad</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">Satisfied with the score? Pay directly through Squad's protected payment rail.</p></div>
+      </div>
+    </div>
+
+    <div class="signals-dark">
+      <h2 class="section-title" style="color:#fff">6 Trust Signals, One Score</h2>
+      <p class="section-sub" style="color:rgba(255,255,255,0.4)">Every vendor score is computed from verified, independent data sources</p>
+      <div class="signal-grid">
+        <div class="signal-card primary"><div class="signal-weight">25% weight · PRIMARY</div><div class="signal-name">Squad Transactions</div><div class="signal-desc">Payment & delivery history verified directly via Squad API</div></div>
+        <div class="signal-card"><div class="signal-weight">20% weight</div><div class="signal-name">Account Age</div><div class="signal-desc">How long the vendor has been active across platforms</div></div>
+        <div class="signal-card"><div class="signal-weight">20% weight</div><div class="signal-name">Delivery Complaints</div><div class="signal-desc">Buyer-reported issues and dispute rates from all channels</div></div>
+        <div class="signal-card"><div class="signal-weight">15% weight</div><div class="signal-name">Image Authenticity</div><div class="signal-desc">Vision AI reverse-image check to detect stolen product photos</div></div>
+        <div class="signal-card"><div class="signal-weight">12% weight</div><div class="signal-name">Review Sentiment</div><div class="signal-desc">NLP analysis of buyer reviews across all platforms</div></div>
+        <div class="signal-card"><div class="signal-weight">8% weight</div><div class="signal-name">Phone / BVN Verify</div><div class="signal-desc">Identity confirmed via BVN and NIN lookup</div></div>
+      </div>
+
+      <p style="text-align:center;color:rgba(255,255,255,0.4);font-size:13px;margin:40px 0 16px">Example trust scores — click to explore</p>
+      <div class="example-scores">
+        <div class="score-ex high" onclick="viewVendor('v003')"><div class="score-big">94</div><div style="font-weight:600;color:#065f46;margin:4px 0">Highly Trusted</div><div style="font-size:13px;color:#065f46">Mama Caro Kitchen</div><div style="font-size:11px;color:#059669;margin-top:4px">2,780 Squad txns · BVN verified</div></div>
+        <div class="score-ex mid" onclick="viewVendor('v002')"><div class="score-big">61</div><div style="font-weight:600;color:#92400e;margin:4px 0">Moderate Risk</div><div style="font-size:13px;color:#92400e">TechParts NG</div><div style="font-size:11px;color:#d97706;margin-top:4px">320 txns · BVN pending</div></div>
+        <div class="score-ex low" onclick="viewVendor('v004')"><div class="score-big">23</div><div style="font-weight:600;color:#991b1b;margin:4px 0">High Risk ⚠️</div><div style="font-size:13px;color:#991b1b">QuickSell Electronics</div><div style="font-size:11px;color:#dc2626;margin-top:4px">No Squad · 28 reports</div></div>
+      </div>
+    </div>
+
+    <div class="cta-band">
+      <h2>Ready to Check a Vendor?</h2>
+      <p>Free for buyers. No account needed for basic checks.</p>
+      <button class="btn btn-lg" onclick="goPage('search')">🔍 Search a Vendor Now →</button>
+    </div>
+  </div>
+
+  <!-- Vendor view -->
+  <div id="vendor-view" style="display:none">
+    <div class="vendor-hero">
+      <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);border-radius:20px;padding:6px 16px;margin-bottom:24px;font-size:12px;color:rgba(255,255,255,0.9);font-weight:600">
+        🏪 For online sellers across Nigeria
+      </div>
+      <h1>Build Buyer Trust<br><span>From Day One.</span></h1>
+      <p>Register on VendorCheck, link your Squad account, and let buyers see your real score. Trusted vendors get more orders.</p>
+      <button class="btn btn-lg" style="background:#fff;color:var(--green-dark)" onclick="goPage('register')">Register as a Vendor →</button>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Why Register?</h2>
+      <p class="section-sub">Differentiate yourself from unverified sellers</p>
+      <div class="grid3">
+        <div class="how-card" style="text-align:center"><div class="how-icon" style="margin:0 auto 14px">🛡️</div><h3 style="font-size:16px;margin-bottom:8px">Verified Badge</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">Display a VendorCheck badge on your Instagram bio, WhatsApp status, and Jiji listings.</p></div>
+        <div class="how-card" style="text-align:center"><div class="how-icon" style="margin:0 auto 14px">📈</div><h3 style="font-size:16px;margin-bottom:8px">Build Score History</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">Every Squad transaction improves your trust score. Start building from day one.</p></div>
+        <div class="how-card" style="text-align:center"><div class="how-icon" style="margin:0 auto 14px">⭐</div><h3 style="font-size:16px;margin-bottom:8px">More Buyer Trust</h3><p style="font-size:13px;color:var(--ink-muted);line-height:1.6">Buyers filter for high-score vendors. Top scores get featured on the platform.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SEARCH PAGE ==================== -->
+<div id="page-search" class="page">
+  <div class="search-header">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;max-width:800px;margin-left:auto;margin-right:auto">Search Vendors</h2>
+    <p style="font-size:13px;color:var(--ink-muted);margin-bottom:20px;max-width:800px;margin-left:auto;margin-right:auto">Find and check the trust score of any Nigerian online vendor</p>
+    <div class="search-row">
+      <input type="text" id="mainSearch" placeholder="Vendor name, @handle, or phone number..." onkeydown="if(event.key==='Enter')doSearch()"/>
+      <button class="btn btn-primary" onclick="doSearch()">🔍 Search</button>
+    </div>
+    <div class="filter-row">
+      <span style="font-size:11px;color:var(--ink-muted)">Platform:</span>
+      <button class="filter-chip active" data-plat="all" onclick="setPlat('all',this)">🌐 All</button>
+      <button class="filter-chip" data-plat="instagram" onclick="setPlat('instagram',this)">📸 Instagram</button>
+      <button class="filter-chip" data-plat="whatsapp" onclick="setPlat('whatsapp',this)">💬 WhatsApp</button>
+      <button class="filter-chip" data-plat="facebook" onclick="setPlat('facebook',this)">👥 Facebook</button>
+      <button class="filter-chip" data-plat="jiji" onclick="setPlat('jiji',this)">🏪 Jiji</button>
+      <select id="sortSel" style="width:auto;padding:6px 10px;font-size:12px;margin-left:auto" onchange="doSearch()">
+        <option value="score-desc">Highest Score</option>
+        <option value="score-asc">Lowest Score</option>
+        <option value="txn">Most Transactions</option>
+      </select>
+    </div>
+  </div>
+  <div class="search-results">
+    <div id="searchResultsWrap">
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:8px">Search for a Vendor</h3>
+        <p style="font-size:13px;color:var(--ink-muted);max-width:320px;margin:0 auto">Enter a vendor name, Instagram handle, or WhatsApp number to check their trust score.</p>
+        <div class="quick-chips">
+          <button class="quick-chip" onclick="quickSearch('adaeze')">Try "adaeze"</button>
+          <button class="quick-chip" onclick="quickSearch('food')">Try "food"</button>
+          <button class="quick-chip" onclick="quickSearch('electronics')">Try "electronics"</button>
+          <button class="quick-chip" onclick="quickSearch('fashion')">Try "fashion"</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== VENDOR DETAIL ==================== -->
+<div id="page-detail" class="page">
+  <div class="detail-wrap">
+    <button class="back-btn" onclick="history.back(); goPage('search')">← Back to results</button>
+    <div class="detail-layout" id="detailContent"></div>
+  </div>
+</div>
+
+<!-- ==================== REGISTRATION ==================== -->
+<div id="page-register" class="page">
+  <div class="reg-wrap">
+    <div class="reg-header">
+      <div class="reg-icon">🛡️</div>
+      <h2 style="font-size:22px;font-weight:700;margin-bottom:6px">Register as a Vendor</h2>
+      <p style="font-size:13px;color:var(--ink-muted)">Build buyer trust from day one on VendorCheck</p>
+    </div>
+
+    <!-- Progress -->
+    <div class="prog-steps" id="progSteps">
+      <div class="prog-step">
+        <div>
+          <div class="ps-circle active" id="ps1">1</div>
+          <div class="ps-label">Business</div>
+        </div>
+        <div class="ps-line" id="pl1"></div>
+      </div>
+      <div class="prog-step">
+        <div>
+          <div class="ps-circle" id="ps2">2</div>
+          <div class="ps-label">Contact</div>
+        </div>
+        <div class="ps-line" id="pl2"></div>
+      </div>
+      <div class="prog-step">
+        <div>
+          <div class="ps-circle" id="ps3">3</div>
+          <div class="ps-label">Squad</div>
+        </div>
+        <div class="ps-line" id="pl3"></div>
+      </div>
+      <div class="prog-step" style="flex:0">
+        <div>
+          <div class="ps-circle" id="ps4">4</div>
+          <div class="ps-label">Identity</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:28px" id="regCard">
+      <!-- Step 1 -->
+      <div class="step-form active" id="step1">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:20px">Business Information</h3>
+        <div class="form-group"><label>Business Name *</label><input id="f-name" type="text" placeholder="e.g. Adaeze Fashion Hub"/></div>
+        <div class="form-group"><label>Category *</label>
+          <select id="f-cat">
+            <option value="">Select a category</option>
+            <option>Fashion &amp; Clothing</option><option>Electronics &amp; Gadgets</option>
+            <option>Food &amp; Catering</option><option>Beauty &amp; Cosmetics</option>
+            <option>Home &amp; Furniture</option><option>Agriculture &amp; Food Products</option>
+            <option>Health &amp; Wellness</option><option>Other</option>
+          </select></div>
+        <div class="form-group"><label>Location *</label><input id="f-loc" type="text" placeholder="e.g. Lagos, Ikeja"/></div>
+        <div class="form-group"><label>Business Description</label><textarea id="f-bio" rows="3" placeholder="Tell buyers what you sell and why they should trust you..."></textarea></div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-form" id="step2">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:20px">Contact &amp; Social Media</h3>
+        <div class="form-group"><label>Primary Platform *</label>
+          <select id="f-plat"><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp Business</option><option value="facebook">Facebook</option><option value="jiji">Jiji</option></select></div>
+        <div class="form-group"><label>Handle / Username / Listing URL</label><input id="f-handle" type="text" placeholder="@yourusername or phone number"/></div>
+        <div class="form-group"><label>WhatsApp Business Number</label><input id="f-wa" type="tel" placeholder="+234 801 234 5678"/></div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-form" id="step3">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Link Your Squad Account</h3>
+        <span style="font-size:11px;background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:10px;font-weight:600">Required</span>
+        <div class="squad-info-box" style="margin-top:14px">
+          <h5>Why Squad? (Non-negotiable)</h5>
+          <p>Squad is our primary payment rail and the #1 trust signal (25% weight). Linking your Squad account lets us verify your transaction history and delivery rate.</p>
+          <ul class="check-list">
+            <li>✅ Transaction count &amp; amounts</li>
+            <li>✅ Delivery confirmation status</li>
+            <li>✅ Dispute / chargeback rates</li>
+            <li>❌ We never access your bank details</li>
+          </ul>
+        </div>
+        <div class="form-group"><label>Squad Account Email *</label><input id="f-semail" type="email" placeholder="your-squad-email@example.com"/></div>
+        <div class="form-group"><label>Squad API Key *</label><input id="f-skey" type="password" placeholder="sk_live_xxxxxxxxxxxxxxxx"/>
+          <p class="field-hint">Find your API key in your <a href="https://dashboard.squadco.com" target="_blank" style="color:var(--green-dark)">Squad dashboard</a>. We only use read-only transaction data.</p></div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step-form" id="step4">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:6px">Identity Verification</h3>
+        <p style="font-size:12px;color:var(--ink-muted);margin-bottom:16px">Verified identity increases your trust score by up to 8 points and earns a verified badge.</p>
+        <div class="form-group"><label>Phone Number *</label><input id="f-phone" type="tel" placeholder="+234 801 234 5678"/></div>
+        <div class="form-group"><label>BVN (Bank Verification Number)</label><input id="f-bvn" type="text" maxlength="11" placeholder="Enter your 11-digit BVN"/>
+          <p class="field-hint">Your BVN is encrypted and only used for identity verification. We comply with CBN data privacy guidelines.</p></div>
+        <div style="display:flex;align-items:flex-start;gap:10px;margin-top:8px">
+          <input type="checkbox" id="f-terms" style="width:auto;margin-top:2px;accent-color:var(--green)"/>
+          <label for="f-terms" style="font-size:12px;font-weight:400;color:var(--ink-muted);cursor:pointer;line-height:1.5">I agree to VendorCheck's Terms of Service and Privacy Policy. I consent to VendorCheck displaying my trust score publicly.</label>
+        </div>
+      </div>
+
+      <!-- Nav -->
+      <div class="reg-nav">
+        <button class="btn btn-secondary" id="backBtn" style="display:none" onclick="regStep(-1)">← Back</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="regStep(1)" style="margin-left:auto">Continue →</button>
+        <button class="btn btn-primary" id="submitBtn" style="display:none;margin-left:auto" onclick="submitReg()">✅ Complete Registration</button>
+      </div>
+    </div>
+
+    <!-- Success -->
+    <div class="success-card" id="regSuccess">
+      <div class="success-icon">✅</div>
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:10px">Welcome to VendorCheck!</h3>
+      <p id="successName" style="font-size:14px;color:var(--ink-muted);margin-bottom:16px"></p>
+      <div style="background:var(--green-light);border:1px solid #a7f3d0;border-radius:10px;padding:16px;text-align:left;margin-bottom:20px">
+        <p style="font-size:12px;font-weight:600;margin-bottom:8px">What happens next:</p>
+        <div style="font-size:12px;color:#065f46;line-height:1.8">
+          ✅ Squad transaction history syncing (24–48hrs)<br>
+          ✅ BVN/Phone verification SMS sent to you<br>
+          ✅ Product images checked by Vision AI<br>
+          ✅ VendorCheck badge generated for your bio
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="goPage('search')">View Vendor Profiles</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">
+        <div class="logo-icon" style="width:28px;height:28px">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.955 11.955 0 003 10c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.249-8.25-3.286z"/></svg>
+        </div>
+        VendorCheck
+      </div>
+      <p class="footer-desc">Know before you pay. Real-time trust scores for Nigerian online vendors — powered by Squad.</p>
+      <p style="font-size:11px;color:rgba(255,255,255,0.25);margin-top:10px">Built by <span style="color:var(--green)">Dev Titans</span></p>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <a onclick="goPage('search')">Search Vendors</a>
+      <a onclick="goPage('register')">Register as Vendor</a>
+      <a onclick="goPage('home')">Back to Home</a>
+    </div>
+    <div class="footer-col">
+      <h4>Trust Signals</h4>
+      <a>Squad Transactions (25%)</a>
+      <a>Account Age (20%)</a>
+      <a>Delivery Complaints (20%)</a>
+      <a>Image Authenticity (15%)</a>
+      <a>Review Sentiment (12%)</a>
+      <a>Phone / BVN Verify (8%)</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2024 VendorCheck. All rights reserved.</span>
+    <span>Payment rail powered by <strong style="color:var(--green)">Squad</strong></span>
+  </div>
+</footer>
+
+<script>
+// ========== DATA ==========
+const VENDORS = [
+  {id:'v001',name:'Adaeze Fashion Hub',handle:'@adaeze.fashion',platform:'instagram',category:'Fashion & Clothing',location:'Lagos, Ikeja',bio:'Premium quality ankara, lace, and ready-to-wear outfits. 5+ years selling online. We deliver nationwide.',trustScore:87,totalTxn:1240,delivered:1198,accountAge:64,joined:'2019-01-15',squadLinked:true,phoneVerified:true,bvnVerified:true,tags:['Fashion','Ankara','Lace','Fast Delivery'],reports:3,followers:18400,
+  signals:[
+    {name:'Squad Transactions',weight:25,score:92,label:'1,198 of 1,240 orders delivered',desc:'Squad API verified payment & delivery history',status:'good'},
+    {name:'Account Age',weight:20,score:85,label:'5 years 4 months active',desc:'Older accounts have more proven track record',status:'good'},
+    {name:'Delivery Complaints',weight:20,score:78,label:'3.4% complaint rate',desc:'Based on buyer-reported delivery issues',status:'good'},
+    {name:'Image Authenticity',weight:15,score:90,label:'Original product images confirmed',desc:'Vision AI reverse-checked product photos',status:'good'},
+    {name:'Review Sentiment',weight:12,score:88,label:'88% positive sentiment',desc:'NLP analysis of 847 buyer reviews',status:'good'},
+    {name:'Phone/BVN Verify',weight:8,score:100,label:'Phone & BVN verified',desc:'Identity confirmed via NIN/BVN lookup',status:'good'},
+  ],
+  reviews:[
+    {author:'Chiamaka O.',rating:5,text:'Got my ankara exactly as described. Delivery was 2 days. Will order again!',date:'2024-12-10',verified:true},
+    {author:'Tunde B.',rating:4,text:'Good quality. Took 5 days to deliver but worth it.',date:'2024-11-28',verified:true},
+    {author:'Ngozi F.',rating:5,text:'Trusted vendor. Squad payment was smooth, got receipt immediately.',date:'2024-11-15',verified:true},
+  ]},
+  {id:'v002',name:'TechParts NG',handle:'+234 801 234 5678',platform:'whatsapp',category:'Electronics & Gadgets',location:'Abuja, Wuse',bio:'Genuine laptop parts, phone accessories, and gadgets. WhatsApp business verified. Pay with Squad.',trustScore:61,totalTxn:320,delivered:278,accountAge:18,joined:'2022-06-01',squadLinked:true,phoneVerified:true,bvnVerified:false,tags:['Electronics','Laptops','Phones','Accessories'],reports:11,followers:3200,
+  signals:[
+    {name:'Squad Transactions',weight:25,score:68,label:'278 of 320 orders delivered',desc:'Squad API verified payment & delivery history',status:'warn'},
+    {name:'Account Age',weight:20,score:45,label:'1 year 6 months active',desc:'Newer account — less history available',status:'warn'},
+    {name:'Delivery Complaints',weight:20,score:55,label:'13.1% complaint rate',desc:'Higher than average complaint rate',status:'warn'},
+    {name:'Image Authenticity',weight:15,score:72,label:'2 stock images flagged',desc:'Vision AI detected some non-original images',status:'warn'},
+    {name:'Review Sentiment',weight:12,score:60,label:'60% positive sentiment',desc:'Mixed reviews detected',status:'warn'},
+    {name:'Phone/BVN Verify',weight:8,score:50,label:'Phone verified, BVN pending',desc:'BVN not yet submitted',status:'warn'},
+  ],
+  reviews:[
+    {author:'Emeka L.',rating:3,text:'Took 2 weeks but item eventually arrived. Communication was slow.',date:'2024-12-01',verified:false},
+    {author:'Sade K.',rating:2,text:'Item not as described. Had to negotiate for refund.',date:'2024-10-20',verified:false},
+    {author:'Biodun A.',rating:4,text:'Got my charger, works fine. Price was fair.',date:'2024-09-15',verified:true},
+  ]},
+  {id:'v003',name:'Mama Caro Kitchen',handle:'Mama Caro Kitchen Official',platform:'facebook',category:'Food & Catering',location:'Port Harcourt',bio:'Homemade soups, stews, cakes, and full catering services. Order 24hrs ahead. All payments via Squad.',trustScore:94,totalTxn:2780,delivered:2751,accountAge:84,joined:'2017-08-20',squadLinked:true,phoneVerified:true,bvnVerified:true,tags:['Food','Catering','Cakes','Homemade'],reports:1,followers:45600,
+  signals:[
+    {name:'Squad Transactions',weight:25,score:98,label:'2,751 of 2,780 orders fulfilled',desc:'Squad API verified payment & delivery history',status:'good'},
+    {name:'Account Age',weight:20,score:95,label:'7 years active',desc:'Established seller with long history',status:'good'},
+    {name:'Delivery Complaints',weight:20,score:96,label:'1.04% complaint rate',desc:'Excellent delivery record',status:'good'},
+    {name:'Image Authenticity',weight:15,score:94,label:'All original food photos',desc:'Vision AI confirmed authentic product imagery',status:'good'},
+    {name:'Review Sentiment',weight:12,score:95,label:'95% positive sentiment',desc:'Outstanding customer reviews',status:'good'},
+    {name:'Phone/BVN Verify',weight:8,score:100,label:'Fully verified',desc:'Phone, BVN and business address confirmed',status:'good'},
+  ],
+  reviews:[
+    {author:'Grace M.',rating:5,text:'The egusi soup was perfect! Delivered hot and on time. This is my go-to.',date:'2024-12-15',verified:true},
+    {author:'Victor O.',rating:5,text:'Best birthday cake I have ordered online. Squad payment was instant.',date:'2024-12-08',verified:true},
+  ]},
+  {id:'v004',name:'QuickSell Electronics',handle:'quicksell-electronics',platform:'jiji',category:'Electronics',location:'Lagos, Computer Village',bio:'Tokunbo and brand new phones, laptops, TVs at the best prices. Jiji verified seller.',trustScore:23,totalTxn:45,delivered:28,accountAge:4,joined:'2023-09-01',squadLinked:false,phoneVerified:false,bvnVerified:false,tags:['Phones','Tokunbo','Laptops'],reports:28,followers:120,
+  signals:[
+    {name:'Squad Transactions',weight:25,score:0,label:'No Squad account linked',desc:'Cannot verify payment history without Squad',status:'bad'},
+    {name:'Account Age',weight:20,score:20,label:'4 months active',desc:'Very new account — high risk',status:'bad'},
+    {name:'Delivery Complaints',weight:20,score:28,label:'37.8% complaint rate',desc:'Very high complaint rate',status:'bad'},
+    {name:'Image Authenticity',weight:15,score:15,label:'6 stolen product images found',desc:'Vision AI detected multiple stolen images',status:'bad'},
+    {name:'Review Sentiment',weight:12,score:30,label:'30% positive — mostly negative',desc:'Majority of reviews are negative',status:'bad'},
+    {name:'Phone/BVN Verify',weight:8,score:0,label:'No verification completed',desc:'Identity completely unverified',status:'bad'},
+  ],
+  reviews:[
+    {author:'Kelechi A.',rating:1,text:'SCAM! Paid and never received my phone. Do not buy from this vendor!',date:'2024-12-12',verified:false},
+    {author:'Femi D.',rating:1,text:'Sent wrong item. Blocked me after I complained. Reported to Jiji.',date:'2024-11-30',verified:false},
+  ]},
+];
+
+// ========== NAVIGATION ==========
+let currentRole = 'buyer';
+let currentPlatFilter = 'all';
+
+function goPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function setRole(r) {
+  currentRole = r;
+  document.getElementById('buyer-view').style.display = r==='buyer' ? 'block' : 'none';
+  document.getElementById('vendor-view').style.display = r==='vendor' ? 'block' : 'none';
+  document.getElementById('buyerBtn').className = 'role-btn' + (r==='buyer' ? ' active-buyer' : '');
+  document.getElementById('vendorBtn').className = 'role-btn' + (r==='vendor' ? ' active-vendor' : '');
+}
+
+function heroSearch() {
+  const q = document.getElementById('heroSearch').value;
+  document.getElementById('mainSearch').value = q;
+  goPage('search');
+  doSearch();
+}
+
+// ========== SEARCH ==========
+function setPlat(p, el) {
+  currentPlatFilter = p;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  doSearch();
+}
+
+function quickSearch(q) {
+  document.getElementById('mainSearch').value = q;
+  doSearch();
+}
+
+function scoreColor(s) {
+  if(s>=75) return '#059669';
+  if(s>=50) return '#d97706';
+  return '#dc2626';
+}
+
+function platBadge(p) {
+  const map = {instagram:'📸 instagram',whatsapp:'💬 whatsapp',facebook:'👥 facebook',jiji:'🏪 jiji'};
+  return `<span class="platform-badge ${p}">${map[p]||p}</span>`;
+}
+
+function doSearch() {
+  const q = document.getElementById('mainSearch').value.toLowerCase().trim();
+  const sort = document.getElementById('sortSel').value;
+  let results = VENDORS.filter(v => {
+    const match = !q || v.name.toLowerCase().includes(q) || v.handle.toLowerCase().includes(q) || v.category.toLowerCase().includes(q) || v.location.toLowerCase().includes(q) || v.tags.some(t=>t.toLowerCase().includes(q));
+    const plat = currentPlatFilter==='all' || v.platform===currentPlatFilter;
+    return match && plat;
+  });
+  if(sort==='score-desc') results.sort((a,b)=>b.trustScore-a.trustScore);
+  if(sort==='score-asc') results.sort((a,b)=>a.trustScore-b.trustScore);
+  if(sort==='txn') results.sort((a,b)=>b.totalTxn-a.totalTxn);
+
+  const wrap = document.getElementById('searchResultsWrap');
+  if(!results.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">😔</div><h3 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:8px">No vendors found</h3><p style="font-size:13px;color:var(--ink-muted)">Try a different search term or platform filter.</p></div>`;
+    return;
+  }
+
+  wrap.innerHTML = `<p class="result-count">${results.length} vendor${results.length!==1?'s':''} found${q?' for "<strong>'+q+'</strong>"':''}</p><div class="vendor-grid">${results.map(v=>`
+    <div class="vendor-card" onclick="viewVendor('${v.id}')">
+      <div class="vc-top">
+        <div class="vc-avatar">
+          <div style="width:100%;height:100%;background:hsl(${v.id.charCodeAt(2)*40},60%,85%);display:flex;align-items:center;justify-content:center;font-size:22px">${v.category.includes('Food')?'🍲':v.category.includes('Fashion')?'👗':v.category.includes('Elec')?'📱':'🏪'}</div>
+          ${v.squadLinked?'<div class="squad-dot">✓</div>':''}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="vc-name">${v.name}</div>
+          <div class="vc-handle">${v.handle}</div>
+          ${platBadge(v.platform)}
+        </div>
+        <div class="vc-score-mini">
+          <div class="score-num" style="color:${scoreColor(v.trustScore)}">${v.trustScore}</div>
+          <div style="font-size:9px;color:var(--ink-muted);font-family:'JetBrains Mono',monospace">/100</div>
+        </div>
+      </div>
+      <p class="vc-bio">${v.bio}</p>
+      <div class="vc-footer">
+        <span>📦 ${v.totalTxn.toLocaleString()} transactions</span>
+        <span style="color:var(--green-dark);font-weight:500">View →</span>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+// ========== VENDOR DETAIL ==========
+function viewVendor(id) {
+  const v = VENDORS.find(x=>x.id===id);
+  if(!v) return;
+  goPage('detail');
+  const delivRate = Math.round((v.delivered/v.totalTxn)*100);
+  const sc = scoreColor(v.trustScore);
+  const scoreLabelMap = v.trustScore>=80?'Highly Trusted':v.trustScore>=60?'Moderately Trusted':v.trustScore>=40?'Low Trust':'High Risk ⚠️';
+
+  document.getElementById('detailContent').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Profile card -->
+      <div class="card profile-card">
+        <div class="pc-top">
+          <div class="pc-avatar">
+            <div style="width:100%;height:100%;background:hsl(${id.charCodeAt(2)*40},55%,85%);display:flex;align-items:center;justify-content:center;font-size:36px">${v.category.includes('Food')?'🍲':v.category.includes('Fashion')?'👗':v.category.includes('Elec')?'📱':'🏪'}</div>
+            ${v.squadLinked?'<div class="squad-dot" style="width:22px;height:22px;font-size:11px">✓</div>':''}
+          </div>
+          <div style="flex:1">
+            <div class="pc-name">${v.name}</div>
+            <div class="pc-handle">${v.handle}</div>
+            <div style="margin-top:6px">${platBadge(v.platform)} <span style="font-size:12px;color:var(--ink-muted);margin-left:8px">📍 ${v.location}</span></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button onclick="toggleFollow(this)" class="btn btn-secondary btn-sm" data-followed="false">🤍 Follow</button>
+          </div>
+        </div>
+        <div class="pc-badges">
+          ${v.squadLinked?'<span class="verify-badge ok">✅ Squad Linked</span>':'<span class="verify-badge no">❌ No Squad</span>'}
+          ${v.phoneVerified?'<span class="verify-badge ok">✅ Phone Verified</span>':'<span class="verify-badge no">❌ Phone Unverified</span>'}
+          ${v.bvnVerified?'<span class="verify-badge ok">✅ BVN Verified</span>':'<span class="verify-badge no">❌ BVN Pending</span>'}
+          ${v.reports>5?`<span class="verify-badge" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">⚠️ ${v.reports} Reports</span>`:''}
+        </div>
+        <p class="pc-bio">${v.bio}</p>
+        <div class="pc-tags">${v.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <div class="stats-mini">
+          <div class="smi"><div class="smi-val">📦 ${v.totalTxn.toLocaleString()}</div><div class="smi-lbl">Transactions</div></div>
+          <div class="smi"><div class="smi-val" style="color:${delivRate>90?'#059669':delivRate>70?'#d97706':'#dc2626'}">${delivRate}%</div><div class="smi-lbl">Delivery Rate</div></div>
+          <div class="smi"><div class="smi-val">${Math.floor(v.accountAge/12)}y ${v.accountAge%12}m</div><div class="smi-lbl">Account Age</div></div>
+          <div class="smi"><div class="smi-val">${(v.followers/1000).toFixed(v.followers>=10000?0:1)}K</div><div class="smi-lbl">Followers</div></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="card" style="overflow:hidden">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('signals',this)">🔍 Trust Signals</button>
+          <button class="tab-btn" onclick="switchTab('reviews',this)">⭐ Reviews (${v.reviews.length})</button>
+        </div>
+        <div class="tab-panel active" id="tab-signals">
+          ${v.signals.map(s=>`
+            <div class="signal-row">
+              <div class="sr-top">
+                <div class="sr-name-wrap">
+                  <div class="sr-dot ${s.status}"></div>
+                  <span class="sr-name">${s.name}</span>
+                  <span class="sr-weight">${s.weight}%</span>
+                </div>
+                <span class="sr-score" style="color:${scoreColor(s.score)}">${s.score}/100</span>
+              </div>
+              <p class="sr-desc">${s.desc}</p>
+              <div class="sr-bar"><div class="sr-fill" style="width:${s.score}%;background:${scoreColor(s.score)}"></div></div>
+              <p class="sr-label">${s.label}</p>
+            </div>`).join('')}
+        </div>
+        <div class="tab-panel" id="tab-reviews">
+          ${v.reviews.map(r=>`
+            <div class="review-item">
+              <div class="rv-avatar"><div style="width:100%;height:100%;background:#e8f0eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--green-dark)">${r.author[0]}</div></div>
+              <div style="flex:1">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span class="rv-author">${r.author}</span>
+                  ${r.verified?'<span style="font-size:11px;color:var(--green-dark)">✅ verified</span>':''}
+                  <span style="font-size:11px;color:var(--ink-muted);margin-left:auto">${timeAgo(r.date)}</span>
+                </div>
+                <div class="rv-stars">${'⭐'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+                <p class="rv-text">${r.text}</p>
+              </div>
+            </div>`).join('')}
+          <div class="leave-review">
+            <p style="font-size:13px;font-weight:600;margin-bottom:10px">Leave a Review</p>
+            <div class="star-picker" id="starPicker">
+              <span class="star-pick lit" data-v="1" onclick="pickStar(1)">⭐</span>
+              <span class="star-pick lit" data-v="2" onclick="pickStar(2)">⭐</span>
+              <span class="star-pick lit" data-v="3" onclick="pickStar(3)">⭐</span>
+              <span class="star-pick lit" data-v="4" onclick="pickStar(4)">⭐</span>
+              <span class="star-pick lit" data-v="5" onclick="pickStar(5)">⭐</span>
+            </div>
+            <textarea id="reviewText" rows="3" style="margin-bottom:10px" placeholder="Share your experience with this vendor..."></textarea>
+            <button class="btn btn-primary btn-sm" onclick="submitReview()">Submit Review</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report -->
+      <div id="reportSection">
+        <button class="report-link" onclick="toggleReport()">🚩 Report this vendor</button>
+        <div id="reportForm" style="display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:14px;margin-top:8px">
+          <p style="font-size:13px;font-weight:600;color:#dc2626;margin-bottom:8px">Report Vendor</p>
+          <textarea rows="3" placeholder="Describe the issue (fraud, scam, wrong item, etc.)" style="border-color:#fca5a5;margin-bottom:8px"></textarea>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('reportForm').style.display='none'">Cancel</button>
+            <button class="btn btn-sm" style="background:#dc2626;color:#fff" onclick="submitReport()">Submit Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Score card -->
+      <div class="card score-card">
+        <p style="font-size:11px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px">Trust Score</p>
+        <svg viewBox="0 0 140 140" width="140" height="140" style="margin:0 auto;display:block">
+          <circle cx="70" cy="70" r="54" class="ring-track" stroke-width="8"/>
+          <circle cx="70" cy="70" r="54" class="ring-fill" stroke="${sc}" stroke-width="8"
+            stroke-dasharray="${2*Math.PI*54}"
+            stroke-dashoffset="${2*Math.PI*54-(v.trustScore/100)*2*Math.PI*54}"
+            transform="rotate(-90 70 70)"/>
+          <text x="70" y="65" text-anchor="middle" font-family="Syne,sans-serif" font-weight="800" font-size="28" fill="${sc}">${v.trustScore}</text>
+          <text x="70" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#999">/100</text>
+        </svg>
+        <p style="font-size:13px;font-weight:600;margin-top:12px;color:${sc}">${scoreLabelMap}</p>
+      </div>
+
+      <!-- Squad Pay -->
+      ${v.squadLinked ? `
+      <div class="squad-pay-box">
+        <h4>🛡️ Pay with Squad</h4>
+        <p>Your payment is protected. Squad holds funds until you confirm delivery.</p>
+        <div class="pay-amount-input"><input type="number" id="payAmount" placeholder="Enter amount (₦)"/></div>
+        <button class="btn btn-primary" style="width:100%" onclick="initiateSquadPay('${v.name}')">Pay ${v.name}</button>
+        <p style="font-size:11px;text-align:center;color:var(--ink-muted);margin-top:8px">Powered by <strong style="color:var(--green-dark)">Squad</strong></p>
+      </div>` : `
+      <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:var(--radius-lg);padding:16px;text-align:center">
+        <p style="font-size:13px;font-weight:600;color:#dc2626;margin-bottom:6px">No Squad Account</p>
+        <p style="font-size:12px;color:#991b1b">This vendor has not linked Squad. We recommend only paying vendors with Squad integration for buyer protection.</p>
+      </div>`}
+    </div>`;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function toggleFollow(btn) {
+  const f = btn.dataset.followed === 'true';
+  btn.dataset.followed = f ? 'false' : 'true';
+  btn.textContent = f ? '🤍 Follow' : '❤️ Following';
+  btn.style.background = f ? '' : '#fee2e2';
+  btn.style.borderColor = f ? '' : '#fca5a5';
+  btn.style.color = f ? '' : '#dc2626';
+}
+
+let selectedStars = 5;
+function pickStar(n) {
+  selectedStars = n;
+  document.querySelectorAll('.star-pick').forEach((s,i) => s.classList.toggle('lit', i<n));
+}
+
+function submitReview() {
+  const t = document.getElementById('reviewText').value;
+  if(!t) return;
+  document.getElementById('reviewText').value = '';
+  const wrap = document.querySelector('.leave-review');
+  wrap.innerHTML = '<p style="font-size:13px;color:var(--green-dark);font-weight:600">✅ Review submitted! Thank you.</p>';
+}
+
+function toggleReport() {
+  const f = document.getElementById('reportForm');
+  f.style.display = f.style.display==='none' ? 'block' : 'none';
+}
+
+function submitReport() {
+  document.getElementById('reportSection').innerHTML = '<p style="font-size:12px;color:#dc2626">⚠️ Reported. Our team will review this vendor.</p>';
+}
+
+function initiateSquadPay(name) {
+  const amt = document.getElementById('payAmount').value;
+  if(!amt) { alert('Please enter an amount'); return; }
+  alert(`Squad payment of ₦${Number(amt).toLocaleString()} initiated for ${name}.\n\nIn production, this calls:\nPOST https://api-d.squadco.com/transaction/initiate\nwith your Squad API key and opens the payment modal.`);
+}
+
+function timeAgo(d) {
+  const days = Math.floor((Date.now()-new Date(d))/ 86400000);
+  if(days<1) return 'Today';
+  if(days===1) return 'Yesterday';
+  if(days<30) return days+' days ago';
+  if(days<365) return Math.floor(days/30)+' months ago';
+  return Math.floor(days/365)+'y ago';
+}
+
+// ========== REGISTRATION ==========
+let regCurrentStep = 1;
+function updateRegProgress() {
+  for(let i=1;i<=4;i++) {
+    const c = document.getElementById('ps'+i);
+    c.className = 'ps-circle' + (i<regCurrentStep?' done':i===regCurrentStep?' active':'');
+    if(i<4) {
+      const l = document.getElementById('pl'+i);
+      l.className = 'ps-line' + (i<regCurrentStep?' done':'');
+    }
+    document.getElementById('step'+i).className = 'step-form' + (i===regCurrentStep?' active':'');
+  }
+  document.getElementById('backBtn').style.display = regCurrentStep>1?'':'none';
+  document.getElementById('nextBtn').style.display = regCurrentStep<4?'':'none';
+  document.getElementById('submitBtn').style.display = regCurrentStep===4?'':'none';
+}
+
+function regStep(dir) {
+  regCurrentStep = Math.max(1, Math.min(4, regCurrentStep+dir));
+  updateRegProgress();
+}
+
+function submitReg() {
+  const name = document.getElementById('f-name').value || 'Your Business';
+  document.getElementById('regCard').style.display = 'none';
+  document.getElementById('progSteps').style.display = 'none';
+  const s = document.getElementById('regSuccess');
+  s.className = 'success-card active';
+  document.getElementById('successName').textContent = name+' is registered. Your initial score is being computed from your Squad history.';
+}
+
+// ========== INIT ==========
+setRole('buyer');
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { font-family: 'DM Sans', sans-serif; }
+  h1,h2,h3,h4,h5 { font-family: 'Sora', sans-serif; }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold
+           px-5 py-2.5 rounded-xl transition-all duration-150 inline-flex items-center gap-2
+           shadow-sm hover:shadow-md active:scale-95 cursor-pointer border-0;
+  }
+  .btn-outline {
+    @apply border-2 border-primary-600 text-primary-600 hover:bg-primary-50
+           font-semibold px-5 py-2.5 rounded-xl transition-all duration-150
+           inline-flex items-center gap-2 cursor-pointer bg-transparent;
+  }
+  .btn-ghost {
+    @apply text-gray-500 hover:text-gray-800 hover:bg-gray-100
+           font-medium px-4 py-2 rounded-lg transition-all duration-150
+           inline-flex items-center gap-2 bg-transparent border-0 cursor-pointer;
+  }
+  .card { @apply bg-white border border-gray-100 rounded-2xl shadow-card; }
+  .input {
+    @apply w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm
+           outline-none transition-colors duration-150
+           focus:border-primary-500 focus:ring-2 focus:ring-primary-100
+           placeholder:text-gray-400 bg-white;
+  }
+  .badge-safe    { @apply bg-safe-50 text-safe-700 text-xs font-bold px-3 py-1 rounded-full; }
+  .badge-caution { @apply bg-caution-50 text-caution-700 text-xs font-bold px-3 py-1 rounded-full; }
+  .badge-risky   { @apply bg-risky-50 text-risky-700 text-xs font-bold px-3 py-1 rounded-full; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg,#f0f0f0 25%,#e8e8e8 50%,#f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 8px;
+}
+@keyframes pageIn {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.page-enter { animation: pageIn 0.25s ease-out; }
+@keyframes pulse-dot {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%     { opacity:0.5; transform:scale(1.5); }
+}
+.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
